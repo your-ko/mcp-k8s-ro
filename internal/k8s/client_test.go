@@ -248,7 +248,7 @@ func TestClient_GetResource(t *testing.T) {
 				item := unstructured.Unstructured{}
 				item.SetName("my-secret")
 				item.SetKind("Secret")
-				_ = unstructured.SetNestedField(item.Object, map[string]interface{}{
+				_ = unstructured.SetNestedField(item.Object, map[string]any{
 					"password": "super-secret",
 				}, "data")
 				gvr := schema.GroupVersionResource{Group: "", Version: "v1", Resource: "secrets"}
@@ -355,9 +355,9 @@ func Test_setResourceSpecificFields(t *testing.T) {
 				u.SetKind("Service")
 				_ = unstructured.SetNestedField(u.Object, "ClusterIP", "spec", "type")
 				_ = unstructured.SetNestedField(u.Object, "10.0.0.1", "spec", "clusterIP")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"port": int64(80), "protocol": "TCP"},
-					map[string]interface{}{"port": int64(443), "protocol": "TCP"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"port": int64(80), "protocol": "TCP"},
+					map[string]any{"port": int64(443), "protocol": "TCP"},
 				}, "spec", "ports")
 				return u
 			}(),
@@ -370,8 +370,8 @@ func Test_setResourceSpecificFields(t *testing.T) {
 				u.SetKind("Service")
 				_ = unstructured.SetNestedField(u.Object, "LoadBalancer", "spec", "type")
 				_ = unstructured.SetNestedField(u.Object, "10.0.0.2", "spec", "clusterIP")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"ip": "1.2.3.4"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"ip": "1.2.3.4"},
 				}, "status", "loadBalancer", "ingress")
 				return u
 			}(),
@@ -384,8 +384,8 @@ func Test_setResourceSpecificFields(t *testing.T) {
 				u.SetKind("Service")
 				_ = unstructured.SetNestedField(u.Object, "LoadBalancer", "spec", "type")
 				_ = unstructured.SetNestedField(u.Object, "10.0.0.3", "spec", "clusterIP")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"hostname": "abc.elb.amazonaws.com"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"hostname": "abc.elb.amazonaws.com"},
 				}, "status", "loadBalancer", "ingress")
 				return u
 			}(),
@@ -398,9 +398,9 @@ func Test_setResourceSpecificFields(t *testing.T) {
 				u.SetKind("Pod")
 				_ = unstructured.SetNestedField(u.Object, "node-1", "spec", "nodeName")
 				_ = unstructured.SetNestedField(u.Object, "10.1.2.3", "status", "podIP")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"ready": true, "restartCount": int64(2), "state": map[string]interface{}{}, "lastState": map[string]interface{}{}},
-					map[string]interface{}{"ready": false, "restartCount": int64(1), "state": map[string]interface{}{}, "lastState": map[string]interface{}{}},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"ready": true, "restartCount": int64(2), "state": map[string]any{}, "lastState": map[string]any{}},
+					map[string]any{"ready": false, "restartCount": int64(1), "state": map[string]any{}, "lastState": map[string]any{}},
 				}, "status", "containerStatuses")
 				return u
 			}(),
@@ -411,15 +411,15 @@ func Test_setResourceSpecificFields(t *testing.T) {
 			item: func() unstructured.Unstructured {
 				u := unstructured.Unstructured{}
 				u.SetKind("Pod")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{
 						"ready":        false,
 						"restartCount": int64(5),
-						"state": map[string]interface{}{
-							"waiting": map[string]interface{}{"reason": "CrashLoopBackOff"},
+						"state": map[string]any{
+							"waiting": map[string]any{"reason": "CrashLoopBackOff"},
 						},
-						"lastState": map[string]interface{}{
-							"terminated": map[string]interface{}{"reason": "OOMKilled"},
+						"lastState": map[string]any{
+							"terminated": map[string]any{"reason": "OOMKilled"},
 						},
 					},
 				}, "status", "containerStatuses")
@@ -465,12 +465,12 @@ func Test_setResourceSpecificFields(t *testing.T) {
 			item: func() unstructured.Unstructured {
 				u := unstructured.Unstructured{}
 				u.SetKind("Node")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"type": "InternalIP", "address": "192.168.1.10"},
-					map[string]interface{}{"type": "ExternalIP", "address": "1.2.3.4"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"type": "InternalIP", "address": "192.168.1.10"},
+					map[string]any{"type": "ExternalIP", "address": "1.2.3.4"},
 				}, "status", "addresses")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"type": "Ready", "status": "True"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"type": "Ready", "status": "True"},
 				}, "status", "conditions")
 				return u
 			}(),
@@ -481,9 +481,9 @@ func Test_setResourceSpecificFields(t *testing.T) {
 			item: func() unstructured.Unstructured {
 				u := unstructured.Unstructured{}
 				u.SetKind("Node")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"type": "Ready", "status": "True"},
-					map[string]interface{}{"type": "DiskPressure", "status": "True"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"type": "Ready", "status": "True"},
+					map[string]any{"type": "DiskPressure", "status": "True"},
 				}, "status", "conditions")
 				return u
 			}(),
@@ -494,8 +494,8 @@ func Test_setResourceSpecificFields(t *testing.T) {
 			item: func() unstructured.Unstructured {
 				u := unstructured.Unstructured{}
 				u.SetKind("Node")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{"type": "Ready", "status": "False"},
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{"type": "Ready", "status": "False"},
 				}, "status", "conditions")
 				return u
 			}(),
@@ -525,8 +525,8 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "managedFields removed",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
-				_ = unstructured.SetNestedField(u.Object, []interface{}{"managed"}, "metadata", "managedFields")
+				u := &unstructured.Unstructured{Object: map[string]any{}}
+				_ = unstructured.SetNestedField(u.Object, []any{"managed"}, "metadata", "managedFields")
 				return u
 			},
 			assertField: func(t *testing.T, item *unstructured.Unstructured) {
@@ -539,9 +539,9 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "secret data values masked",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Secret")
-				_ = unstructured.SetNestedField(u.Object, map[string]interface{}{
+				_ = unstructured.SetNestedField(u.Object, map[string]any{
 					"password": "super-secret",
 					"token":    "abc123",
 				}, "data")
@@ -559,9 +559,9 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "secret stringData values masked",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Secret")
-				_ = unstructured.SetNestedField(u.Object, map[string]interface{}{
+				_ = unstructured.SetNestedField(u.Object, map[string]any{
 					"api-key": "plaintext-secret",
 				}, "stringData")
 				return u
@@ -578,7 +578,7 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "secret with no data is a no-op",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Secret")
 				return u
 			},
@@ -593,7 +593,7 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "CSR spec.request redacted",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("CertificateSigningRequest")
 				_ = unstructured.SetNestedField(u.Object, "LS0tLS1CRUdJTi...", "spec", "request")
 				return u
@@ -608,7 +608,7 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "CSR without spec.request is a no-op",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("CertificateSigningRequest")
 				_ = unstructured.SetNestedField(u.Object, "system:nodes", "spec", "signerName")
 				return u
@@ -623,10 +623,10 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "Certificate spec.keystores redacted",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Certificate")
-				_ = unstructured.SetNestedField(u.Object, map[string]interface{}{
-					"jks": map[string]interface{}{"create": true},
+				_ = unstructured.SetNestedField(u.Object, map[string]any{
+					"jks": map[string]any{"create": true},
 				}, "spec", "keystores")
 				return u
 			},
@@ -640,7 +640,7 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "Certificate without keystores is a no-op",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Certificate")
 				_ = unstructured.SetNestedField(u.Object, "letsencrypt", "spec", "issuerRef")
 				return u
@@ -655,10 +655,10 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "Certificate PEM condition message redacted",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Certificate")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{
 						"type":    "Ready",
 						"status":  "True",
 						"message": "-----BEGIN CERTIFICATE-----\nMIIBkTCB...\n-----END CERTIFICATE-----",
@@ -669,7 +669,7 @@ func Test_sanitize(t *testing.T) {
 			assertField: func(t *testing.T, item *unstructured.Unstructured) {
 				conditions, _, _ := unstructured.NestedSlice(item.Object, "status", "conditions")
 				for _, c := range conditions {
-					cm := c.(map[string]interface{})
+					cm := c.(map[string]any)
 					if msg, ok := cm["message"].(string); ok && msg != "*****" {
 						t.Errorf("expected PEM condition message to be masked, got %q", msg)
 					}
@@ -679,10 +679,10 @@ func Test_sanitize(t *testing.T) {
 		{
 			name: "Certificate non-PEM condition message left intact",
 			input: func() *unstructured.Unstructured {
-				u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+				u := &unstructured.Unstructured{Object: map[string]any{}}
 				u.SetKind("Certificate")
-				_ = unstructured.SetNestedSlice(u.Object, []interface{}{
-					map[string]interface{}{
+				_ = unstructured.SetNestedSlice(u.Object, []any{
+					map[string]any{
 						"type":    "Ready",
 						"status":  "True",
 						"message": "Certificate is up to date and has not expired",
@@ -693,7 +693,7 @@ func Test_sanitize(t *testing.T) {
 			assertField: func(t *testing.T, item *unstructured.Unstructured) {
 				conditions, _, _ := unstructured.NestedSlice(item.Object, "status", "conditions")
 				for _, c := range conditions {
-					cm := c.(map[string]interface{})
+					cm := c.(map[string]any)
 					if msg, ok := cm["message"].(string); ok && msg == "*****" {
 						t.Error("expected non-PEM condition message to be left intact")
 					}

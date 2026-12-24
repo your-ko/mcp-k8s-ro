@@ -166,14 +166,14 @@ func setResourceSpecificFields(item unstructured.Unstructured, res *listResource
 		portsInfo := make([]string, 0)
 		if ports, ok, err := unstructured.NestedSlice(item.Object, "spec", "ports"); ok && err == nil {
 			for _, port := range ports {
-				if portMap, ok := port.(map[string]interface{}); ok {
+				if portMap, ok := port.(map[string]any); ok {
 					portsInfo = append(portsInfo, fmt.Sprintf("%d/%s", portMap["port"], portMap["protocol"]))
 				}
 			}
 		}
 		res.Ports = strings.Join(portsInfo, ",")
 		if ingresses, ok, err := unstructured.NestedSlice(item.Object, "status", "loadBalancer", "ingress"); ok && err == nil && len(ingresses) > 0 {
-			if ingress, ok := ingresses[0].(map[string]interface{}); ok {
+			if ingress, ok := ingresses[0].(map[string]any); ok {
 				if ip, ok := ingress["ip"].(string); ok && ip != "" {
 					res.ExternalIP = ip
 				} else if hostname, ok := ingress["hostname"].(string); ok && hostname != "" {
@@ -194,22 +194,22 @@ func setResourceSpecificFields(item unstructured.Unstructured, res *listResource
 		lastTermReasons := make([]string, 0)
 		if containerStatuses, ok, err := unstructured.NestedSlice(item.Object, "status", "containerStatuses"); ok && err == nil {
 			for _, cStatus := range containerStatuses {
-				if cStatusMap, ok := cStatus.(map[string]interface{}); ok {
+				if cStatusMap, ok := cStatus.(map[string]any); ok {
 					if rc, ok := cStatusMap["restartCount"].(int64); ok {
 						restarts += int(rc)
 					}
 					if isReady, ok := cStatusMap["ready"].(bool); ok && isReady {
 						readyCount++
 					}
-					if stateMap, ok := cStatusMap["state"].(map[string]interface{}); ok {
-						if waiting, ok := stateMap["waiting"].(map[string]interface{}); ok {
+					if stateMap, ok := cStatusMap["state"].(map[string]any); ok {
+						if waiting, ok := stateMap["waiting"].(map[string]any); ok {
 							if reason, ok := waiting["reason"].(string); ok && reason != "" {
 								waitingReasons = append(waitingReasons, reason)
 							}
 						}
 					}
-					if lastState, ok := cStatusMap["lastState"].(map[string]interface{}); ok {
-						if terminated, ok := lastState["terminated"].(map[string]interface{}); ok {
+					if lastState, ok := cStatusMap["lastState"].(map[string]any); ok {
+						if terminated, ok := lastState["terminated"].(map[string]any); ok {
 							if reason, ok := terminated["reason"].(string); ok && reason != "" {
 								lastTermReasons = append(lastTermReasons, reason)
 							}
@@ -233,7 +233,7 @@ func setResourceSpecificFields(item unstructured.Unstructured, res *listResource
 	case "Node":
 		if addresses, ok, err := unstructured.NestedSlice(item.Object, "status", "addresses"); ok && err == nil {
 			for _, addr := range addresses {
-				addrMap, ok := addr.(map[string]interface{})
+				addrMap, ok := addr.(map[string]any)
 				if !ok {
 					continue
 				}
@@ -257,7 +257,7 @@ func setResourceSpecificFields(item unstructured.Unstructured, res *listResource
 			ready := "NotReady"
 			problems := make([]string, 0)
 			for _, condition := range conditions {
-				conditionMap, ok := condition.(map[string]interface{})
+				conditionMap, ok := condition.(map[string]any)
 				if !ok {
 					// in case if condition is not a map
 					continue
@@ -545,8 +545,8 @@ func sanitize(item *unstructured.Unstructured) (sanitizedResource, error) {
 	case "Secret":
 		for _, field := range []string{"data", "stringData"} {
 			if raw, ok, err := unstructured.NestedFieldNoCopy(item.Object, field); ok && err == nil {
-				if m, ok := raw.(map[string]interface{}); ok {
-					redacted := make(map[string]interface{}, len(m))
+				if m, ok := raw.(map[string]any); ok {
+					redacted := make(map[string]any, len(m))
 					for k := range m {
 						redacted[k] = "*****"
 					}
@@ -558,7 +558,7 @@ func sanitize(item *unstructured.Unstructured) (sanitizedResource, error) {
 		}
 	case "CertificateSigningRequest":
 		if spec, ok, err := unstructured.NestedFieldNoCopy(item.Object, "spec"); ok && err == nil {
-			if specMap, ok := spec.(map[string]interface{}); ok {
+			if specMap, ok := spec.(map[string]any); ok {
 				if _, ok := specMap["request"]; ok {
 					if err := unstructured.SetNestedField(item.Object, "*****", "spec", "request"); err != nil {
 						return sanitizedResource{}, err
@@ -571,7 +571,7 @@ func sanitize(item *unstructured.Unstructured) (sanitizedResource, error) {
 		// spec.keystores is only present when the Certificate is configured to produce keystore output
 		// (JKS or PKCS12). Most certificates don't use it, so this is a no-op in most cases.
 		if spec, ok, err := unstructured.NestedFieldNoCopy(item.Object, "spec"); ok && err == nil {
-			if specMap, ok := spec.(map[string]interface{}); ok {
+			if specMap, ok := spec.(map[string]any); ok {
 				if _, ok := specMap["keystores"]; ok {
 					if err := unstructured.SetNestedField(item.Object, "*****", "spec", "keystores"); err != nil {
 						return sanitizedResource{}, err
@@ -582,7 +582,7 @@ func sanitize(item *unstructured.Unstructured) (sanitizedResource, error) {
 		if conditions, ok, err := unstructured.NestedSlice(item.Object, "status", "conditions"); ok && err == nil {
 			redacted := false
 			for _, condition := range conditions {
-				if condMap, ok := condition.(map[string]interface{}); ok {
+				if condMap, ok := condition.(map[string]any); ok {
 					if message, ok := condMap["message"]; ok {
 						if messageStr, ok := message.(string); ok {
 							if strings.HasPrefix(messageStr, "-----BEGIN CERTIFICATE-----") {

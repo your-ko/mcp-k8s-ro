@@ -70,7 +70,7 @@ type yamlTime struct {
 	metav1.MicroTime
 }
 
-func (t yamlTime) MarshalYAML() (interface{}, error) {
+func (t yamlTime) MarshalYAML() (any, error) {
 	if t.IsZero() {
 		return "", nil
 	}
