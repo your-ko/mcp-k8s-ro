@@ -18,10 +18,19 @@ func newMockdynamicClient(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *mockdynamicClient {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &mockdynamicClient{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -65,7 +74,7 @@ type mockdynamicClient_Resource_Call struct {
 
 // Resource is a helper method to define mock.On call
 //   - gvr schema.GroupVersionResource
-func (_e *mockdynamicClient_Expecter) Resource(gvr interface{}) *mockdynamicClient_Resource_Call {
+func (_e *mockdynamicClient_Expecter) Resource(gvr any) *mockdynamicClient_Resource_Call {
 	return &mockdynamicClient_Resource_Call{Call: _e.mock.On("Resource", gvr)}
 }
 
@@ -98,10 +107,19 @@ func newMockdiscoveryClient(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *mockdiscoveryClient {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &mockdiscoveryClient{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -180,10 +198,19 @@ func newMockrestMapper(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *mockrestMapper {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &mockrestMapper{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -236,7 +263,7 @@ type mockrestMapper_KindsFor_Call struct {
 
 // KindsFor is a helper method to define mock.On call
 //   - input schema.GroupVersionResource
-func (_e *mockrestMapper_Expecter) KindsFor(input interface{}) *mockrestMapper_KindsFor_Call {
+func (_e *mockrestMapper_Expecter) KindsFor(input any) *mockrestMapper_KindsFor_Call {
 	return &mockrestMapper_KindsFor_Call{Call: _e.mock.On("KindsFor", input)}
 }
 
@@ -305,9 +332,9 @@ type mockrestMapper_RESTMapping_Call struct {
 // RESTMapping is a helper method to define mock.On call
 //   - gk schema.GroupKind
 //   - versions ...string
-func (_e *mockrestMapper_Expecter) RESTMapping(gk interface{}, versions ...interface{}) *mockrestMapper_RESTMapping_Call {
+func (_e *mockrestMapper_Expecter) RESTMapping(gk any, versions ...any) *mockrestMapper_RESTMapping_Call {
 	return &mockrestMapper_RESTMapping_Call{Call: _e.mock.On("RESTMapping",
-		append([]interface{}{gk}, versions...)...)}
+		append([]any{gk}, versions...)...)}
 }
 
 func (_c *mockrestMapper_RESTMapping_Call) Run(run func(gk schema.GroupKind, versions ...string)) *mockrestMapper_RESTMapping_Call {
@@ -373,7 +400,7 @@ type mockrestMapper_ResourceFor_Call struct {
 
 // ResourceFor is a helper method to define mock.On call
 //   - input schema.GroupVersionResource
-func (_e *mockrestMapper_Expecter) ResourceFor(input interface{}) *mockrestMapper_ResourceFor_Call {
+func (_e *mockrestMapper_Expecter) ResourceFor(input any) *mockrestMapper_ResourceFor_Call {
 	return &mockrestMapper_ResourceFor_Call{Call: _e.mock.On("ResourceFor", input)}
 }
 

@@ -16,10 +16,19 @@ func NewMockTool(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockTool {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockTool{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -114,7 +123,7 @@ type MockTool_Execute_Call struct {
 
 // Execute is a helper method to define mock.On call
 //   - params json.RawMessage
-func (_e *MockTool_Expecter) Execute(params interface{}) *MockTool_Execute_Call {
+func (_e *MockTool_Expecter) Execute(params any) *MockTool_Execute_Call {
 	return &MockTool_Execute_Call{Call: _e.mock.On("Execute", params)}
 }
 
