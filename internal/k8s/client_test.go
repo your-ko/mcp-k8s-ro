@@ -2,15 +2,21 @@ package k8s
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/mock"
+	authorizationv1 "k8s.io/api/authorization/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
 )
 
 func TestClient_ListResources(t *testing.T) {
@@ -713,6 +719,163 @@ func Test_sanitize(t *testing.T) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 			tt.assertField(t, item)
+		})
+	}
+}
+
+func TestClient_CanI(t *testing.T) {
+	type args struct {
+		name      string
+		namespace string
+		res       string
+		verb      string
+	}
+	tests := []struct {
+		name         string
+		args         args
+		setupMapper  func(*mockrestMapper)
+		allowed      bool
+		apiStatus    int
+		wantAttrs    *authorizationv1.ResourceAttributes // nil if no request is expected
+		wantContains []string
+		wantErr      error
+	}{
+		{
+			name: "allowed, short name and group are resolved",
+			args: args{name: "web", namespace: "default", res: "deploy", verb: "delete"},
+			setupMapper: func(m *mockrestMapper) {
+				gvr := schema.GroupVersionResource{Group: "apps", Version: "v1", Resource: "deployments"}
+				gvk := schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "Deployment"}
+				m.EXPECT().ResourceFor(schema.GroupVersionResource{Resource: "deploy"}).Return(gvr, nil)
+				m.EXPECT().KindsFor(gvr).Return([]schema.GroupVersionKind{gvk}, nil)
+				m.EXPECT().RESTMapping(gvk.GroupKind(), mock.Anything).
+					Return(restMappingFor(gvk, namespacedScope{}), nil)
+			},
+			allowed: true,
+			wantAttrs: &authorizationv1.ResourceAttributes{
+				Verb: "delete", Group: "apps", Resource: "deployments", Name: "web", Namespace: "default",
+			},
+			wantContains: []string{"allowed: true", "test-context", "test-cluster"},
+		},
+		{
+			name: "denied across all namespaces",
+			args: args{res: "pods", verb: "list"},
+			setupMapper: func(m *mockrestMapper) {
+				gvr := schema.GroupVersionResource{Group: "", Version: "v1", Resource: "pods"}
+				gvk := schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Pod"}
+				m.EXPECT().ResourceFor(schema.GroupVersionResource{Resource: "pods"}).Return(gvr, nil)
+				m.EXPECT().KindsFor(gvr).Return([]schema.GroupVersionKind{gvk}, nil)
+				m.EXPECT().RESTMapping(gvk.GroupKind(), mock.Anything).
+					Return(restMappingFor(gvk, namespacedScope{}), nil)
+			},
+			wantAttrs:    &authorizationv1.ResourceAttributes{Verb: "list", Resource: "pods"},
+			wantContains: []string{"allowed: false", "test-context", "test-cluster"},
+		},
+		{
+			name: "subresource is split from the resource",
+			args: args{namespace: "default", res: "pods/log", verb: "get"},
+			setupMapper: func(m *mockrestMapper) {
+				gvr := schema.GroupVersionResource{Group: "", Version: "v1", Resource: "pods"}
+				gvk := schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Pod"}
+				m.EXPECT().ResourceFor(schema.GroupVersionResource{Resource: "pods"}).Return(gvr, nil)
+				m.EXPECT().KindsFor(gvr).Return([]schema.GroupVersionKind{gvk}, nil)
+				m.EXPECT().RESTMapping(gvk.GroupKind(), mock.Anything).
+					Return(restMappingFor(gvk, namespacedScope{}), nil)
+			},
+			allowed: true,
+			wantAttrs: &authorizationv1.ResourceAttributes{
+				Verb: "get", Resource: "pods", Subresource: "log", Namespace: "default",
+			},
+			wantContains: []string{"allowed: true", "test-context", "test-cluster"},
+		},
+		{
+			name: "unknown resource",
+			args: args{res: "nonsense", verb: "get"},
+			setupMapper: func(m *mockrestMapper) {
+				m.EXPECT().ResourceFor(mock.Anything).
+					Return(schema.GroupVersionResource{}, errors.New("no matches for kind"))
+			},
+			wantErr: errors.New("no matches for kind"),
+		},
+		{
+			name: "API error",
+			args: args{res: "pods", verb: "get"},
+			setupMapper: func(m *mockrestMapper) {
+				gvr := schema.GroupVersionResource{Group: "", Version: "v1", Resource: "pods"}
+				gvk := schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Pod"}
+				m.EXPECT().ResourceFor(schema.GroupVersionResource{Resource: "pods"}).Return(gvr, nil)
+				m.EXPECT().KindsFor(gvr).Return([]schema.GroupVersionKind{gvk}, nil)
+				m.EXPECT().RESTMapping(gvk.GroupKind(), mock.Anything).
+					Return(restMappingFor(gvk, namespacedScope{}), nil)
+			},
+			apiStatus: http.StatusInternalServerError,
+			wantAttrs: &authorizationv1.ResourceAttributes{Verb: "get", Resource: "pods"},
+			wantErr:   errors.New(`an error on the server ("") has prevented the request from succeeding (post selfsubjectaccessreviews.authorization.k8s.io)`),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// clientSet is a concrete type, so the API server is faked instead of mocked
+			var gotAttrs *authorizationv1.ResourceAttributes
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var review authorizationv1.SelfSubjectAccessReview
+				if err := json.NewDecoder(r.Body).Decode(&review); err != nil {
+					t.Errorf("can't decode request: %v", err)
+				}
+				gotAttrs = review.Spec.ResourceAttributes
+				if tt.apiStatus != 0 {
+					w.WriteHeader(tt.apiStatus)
+					return
+				}
+				review.Status.Allowed = tt.allowed
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(review); err != nil {
+					t.Errorf("can't encode response: %v", err)
+				}
+			}))
+			defer server.Close()
+
+			clientSet, err := kubernetes.NewForConfig(&rest.Config{
+				Host:          server.URL,
+				ContentConfig: rest.ContentConfig{ContentType: "application/json"},
+			})
+			if err != nil {
+				t.Fatalf("can't create clientset: %v", err)
+			}
+			mapper := newMockrestMapper(t)
+			tt.setupMapper(mapper)
+			c := &Client{
+				mapper:      mapper,
+				clientSet:   clientSet,
+				contextName: "test-context",
+				clusterName: "test-cluster",
+			}
+
+			result, err := c.CanI(context.Background(), tt.args.name, tt.args.namespace, tt.args.res, tt.args.verb)
+
+			if !reflect.DeepEqual(gotAttrs, tt.wantAttrs) {
+				t.Errorf("expected request attributes %+v, got %+v", tt.wantAttrs, gotAttrs)
+			}
+
+			if tt.wantErr == nil {
+				if err != nil {
+					t.Fatalf("expected no error, got %s", err)
+				}
+				for _, s := range tt.wantContains {
+					if !strings.Contains(result, s) {
+						t.Errorf("expected result to contain %q, got:\n%s", s, result)
+					}
+				}
+				return
+			}
+
+			if err == nil {
+				t.Fatalf("expected error %v, got nil", tt.wantErr)
+			}
+
+			if tt.wantErr.Error() != err.Error() {
+				t.Fatalf("expected error message:\n%q\ngot:\n%q", tt.wantErr.Error(), err.Error())
+			}
 		})
 	}
 }

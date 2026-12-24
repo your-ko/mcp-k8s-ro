@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+	authv1 "k8s.io/api/authorization/v1"
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -610,4 +611,35 @@ func serializeList[T any](list []T, header string) (string, error) {
 		return "", err
 	}
 	return header + string(yamlBytes), nil
+}
+
+func (c *Client) CanI(ctx context.Context, name string, namespace string, res string, verb string) (string, error) {
+	gvr, _, err := c.resolveGVR(res)
+	if err != nil {
+		return "", err
+	}
+	review := &authv1.SelfSubjectAccessReview{
+		Spec: authv1.SelfSubjectAccessReviewSpec{
+			ResourceAttributes: &authv1.ResourceAttributes{
+				Name:      name,
+				Namespace: namespace,
+				Verb:      verb,
+				Group:     gvr.Group,
+				Resource:  gvr.Resource,
+			},
+		},
+	}
+	if strings.Contains(res, "/") {
+		split := strings.Split(res, "/")
+		if len(split) != 2 {
+			return "", fmt.Errorf("incorrect resource '%s'", res)
+		}
+		review.Spec.ResourceAttributes.Resource = split[0]
+		review.Spec.ResourceAttributes.Subresource = split[1]
+	}
+	result, err := c.clientSet.AuthorizationV1().SelfSubjectAccessReviews().Create(ctx, review, metav1.CreateOptions{})
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%sallowed: %t\n", c.Header(), result.Status.Allowed), nil
 }

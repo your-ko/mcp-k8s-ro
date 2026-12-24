@@ -25,7 +25,6 @@ func (tool PodTopper) Description() string {
 	return "CPU/memory usage per pod. Requires metrics-server, but invaluable for performance debugging. Uses clientSet.MetricsV1beta1(). " +
 		"This server is pinned to context '" + tool.client.ContextSummary() + "'. " +
 		"Restart the server to switch clusters."
-
 }
 
 func (tool PodTopper) InputSchema() mcp.InputSchema {
