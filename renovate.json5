@@ -87,6 +87,20 @@
       ],
     },
     {
+      // A new major version of an indirect module is a separate module path that
+      // nothing imports yet. It arrives with the direct dependency that needs it.
+      matchManagers: [
+        'gomod',
+      ],
+      matchDepTypes: [
+        'indirect',
+      ],
+      matchUpdateTypes: [
+        'major',
+      ],
+      enabled: false,
+    },
+    {
       matchPackageNames: [
         'ghcr.io/your-ko/mcp-k8s-ro',
         'your-ko/mcp-k8s-ro',
